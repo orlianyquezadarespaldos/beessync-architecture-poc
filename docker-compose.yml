@@ -1,0 +1,76 @@
+# Autora: Orliany Quezada
+services:
+  mongo:
+    image: mongo:7
+    container_name: beessync-poc-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  bk-beessync-subs:
+    build: ./bk-beessync-subs
+    container_name: bk-beessync-subs
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      PORT: 3001
+      MONGO_URI: mongodb://mongo:27017/bk_beessync_subs
+      JWT_SECRET: ${JWT_SECRET:-academic-demo-secret}
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  bk-beefood:
+    build: ./bk-beefood
+    container_name: bk-beefood
+    restart: unless-stopped
+    ports:
+      - "3002:3002"
+    environment:
+      PORT: 3002
+      MONGO_URI: mongodb://mongo:27017/bk_beefood
+      JWT_SECRET: ${JWT_SECRET:-academic-demo-secret}
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  notifications:
+    build: ./notifications
+    container_name: notifications
+    restart: unless-stopped
+    ports:
+      - "3004:3004"
+    environment:
+      PORT: 3004
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_FROM_PHONE: ${TWILIO_FROM_PHONE:-}
+      NOTIFICATIONS_SMS_ENABLED: ${NOTIFICATIONS_SMS_ENABLED:-false}
+      NOTIFICATIONS_SMS_PROVIDER: ${NOTIFICATIONS_SMS_PROVIDER:-twilio}
+      NOTIFICATIONS_TEST_PHONE: ${NOTIFICATIONS_TEST_PHONE:-}
+    depends_on:
+      - bk-beefood
+
+  get-url-apps:
+    build: ./get-url-apps
+    container_name: get-url-apps
+    restart: unless-stopped
+    ports:
+      - "3003:3003"
+    environment:
+      PORT: 3003
+      NOTIFICATIONS_URL: http://notifications:3004/events/deployment
+    depends_on:
+      - notifications
+
+volumes:
+  mongo-data:

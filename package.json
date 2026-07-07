@@ -1,0 +1,14 @@
+{
+  "name": "beessync-architecture-poc",
+  "version": "1.0.0",
+  "private": true,
+  "author": "Orliany Quezada",
+  "description": "Academic microservices architecture POC test runner",
+  "scripts": {
+    "demo:up": "node scripts/demo-up.js",
+    "demo:data": "node scripts/demo-data.js",
+    "test": "npm --prefix bk-beessync-subs test && npm --prefix bk-beefood test && npm --prefix get-url-apps test && npm --prefix notifications test",
+    "test:integration": "RUN_INTEGRATION=true node --test tests/integration/*.test.js",
+    "test:resilience:notifications-down": "RUN_INTEGRATION=true EXPECT_NOTIFICATIONS_DOWN=true node --test tests/integration/*.test.js"
+  }
+}
